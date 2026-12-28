@@ -22,7 +22,7 @@ final class Updater {
     private void ui(Runnable r) { a.runOnUiThread(() -> { if (!a.isFinishing() && !a.isDestroyed()) r.run(); }); }
     String version() {
         try { return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; }
-        catch (Exception e) { return "6.5.1"; }
+        catch (Exception e) { return "6.5.2"; }
     }
     static int compare(String x, String y) {
         String[] one = x.replaceFirst("^[vV]", "").split("\\."), two = y.replaceFirst("^[vV]", "").split("\\.");
@@ -35,8 +35,10 @@ final class Updater {
         return 0;
     }
     private Button action(LinearLayout l, String name, Runnable task) {
-        a.button(l, name, task);
-        return (Button)l.getChildAt(l.getChildCount() - 1);
+        return LocalUi.button(a,l,name,LocalUi.SECONDARY,task);
+    }
+    private Button primary(LinearLayout l,String name,Runnable task){
+        return LocalUi.button(a,l,name,LocalUi.PRIMARY,task);
     }
     void settings() {
         if (!UpdateDownloadService.allowed(a)) return;
@@ -49,8 +51,10 @@ final class Updater {
         bar.setMax(100); bar.setProgressTintList(ColorStateList.valueOf(a.color(a.tone(3)))); a.add(card, bar, 12);
         Button cancel = action(card, "Отменить", UpdateDownloadService::requestCancel);
         Button resume = action(card, "Продолжить загрузку", () -> start(UpdateDownloadService.pending(a)));
-        Button install = action(card, "Установить скачанное обновление", this::installVerified);
-        action(card, "Проверить обновление", () -> check(true));
+        Button checkButton = primary(card, "Проверить обновление", () -> check(true));
+        Button install = primary(card, "Установить обновление", this::installVerified);
+        install.setEnabled(false);install.setAlpha(.65f);
+        cancel.setVisibility(View.GONE);resume.setVisibility(View.GONE);
         CheckBox auto = new CheckBox(a); auto.setText(CfLanguage.tr("Проверять при запуске")); auto.setTextColor(a.color("#f0effa"));
         auto.setChecked(p.getBoolean("update_auto", true)); page.addView(auto);
         auto.setOnCheckedChangeListener((v,c) -> p.edit().putBoolean("update_auto",c).apply());
@@ -65,7 +69,7 @@ final class Updater {
                 JSONObject pending = UpdateDownloadService.pending(a);
                 boolean canResume = pending != null && !validReady;
                 if (pending != null) {
-                    try { canResume = compare(pending.getString("version"), version()) > 0; }
+                    try { canResume = canResume && compare(pending.getString("version"), version()) > 0; }
                     catch (Exception ignored) { canResume = false; }
                 }
                 if (validReady) {
@@ -75,14 +79,21 @@ final class Updater {
                     } catch (Exception ignored) { validReady = false; }
                 }
                 UpdateDownloadService.Snapshot s = UpdateDownloadService.snapshot;
-                if (!running && s.phase.equals("Ожидание")) {
+                if(installing.get())state.setText(CfLanguage.tr("Проверка APK перед установкой…"));
+                else if(checking.get())state.setText(CfLanguage.tr("Проверка обновления…"));
+                else if (!running && s.phase.equals("Ожидание")) {
                     state.setText(CfLanguage.tr(validReady ? "Готово к установке" : (canResume ? "Есть незавершённая загрузка" : "Ожидание")));
                 } else state.setText(s.description());
                 bar.setIndeterminate(running && s.total <= 0);
                 bar.setProgress(validReady && !running ? 100 : s.percent());
                 cancel.setVisibility(running ? View.VISIBLE : View.GONE);
                 resume.setVisibility(!running && canResume ? View.VISIBLE : View.GONE);
-                install.setVisibility(!running && validReady ? View.VISIBLE : View.GONE);
+                install.setVisibility(View.VISIBLE);
+                boolean installReady=!running&&validReady&&!installing.get()&&!checking.get();
+                install.setEnabled(installReady);install.setAlpha(installReady?1f:.65f);
+                install.setText(CfLanguage.tr(validReady?"Установить обновление":"Установить после загрузки"));
+                boolean checkReady=!running&&!checking.get()&&!installing.get();
+                checkButton.setEnabled(checkReady);checkButton.setAlpha(checkReady?1f:.65f);
                 h.postDelayed(this, 700);
             }
         };

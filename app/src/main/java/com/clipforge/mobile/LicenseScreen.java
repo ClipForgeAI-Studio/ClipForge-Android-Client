@@ -13,6 +13,7 @@ final class LicenseScreen {
     private static final AtomicBoolean busy=new AtomicBoolean(false);
     private static long lastAttempt=0;
     private static java.lang.ref.WeakReference<TextView> currentStatus=new java.lang.ref.WeakReference<>(null);
+    static boolean isVisible(MainActivity a){TextView v=currentStatus.get();return v!=null&&v.isAttachedToWindow()&&v.getContext()==a;}
     static boolean allow(MainActivity a){if(ClientLicense.active(a))return true;show(a);return false;}
     private static void open(MainActivity a){if(a.prefs.getString("work_mode","").isEmpty())a.localStudio().choose();else a.home();}
     static void show(MainActivity a){
@@ -28,7 +29,7 @@ final class LicenseScreen {
         if(expiry>0){long days=Math.max(0,(expiry-System.currentTimeMillis()/1000+86399)/86400);a.add(card,a.label(days==0?"Последний срок истёк":(ClientLicense.active(a)?"Осталось дней: ":"По последней проверке осталось дней: ")+days,16,days<=7?"#e5a73c":a.tone(3)),10);}
         if(ClientLicense.cloudConfigured(a)){
             EditText code=LocalUi.field(a,card,"Ключ CLIENT","");
-            code.setSingleLine(true);code.setHint("CF-…");code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            code.setSingleLine(true);code.setHint("CF-…");code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             LocalUi.button(a,card,"Активировать ключ",LocalUi.PRIMARY,()->run(a,status,code.getText().toString(),false));
             if(ClientLicense.hasCloudCode(a)){
                 LocalUi.button(a,card,"Проверить лицензию",LocalUi.SECONDARY,()->run(a,status,null,false));
@@ -46,7 +47,7 @@ final class LicenseScreen {
             if(!link.isEmpty())LocalUi.button(a,card,"Получить лицензию",LocalUi.SECONDARY,()->{try{a.startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(link)));}catch(Exception ex){a.toast("Откройте магазин в браузере");}});
         }else a.add(card,a.label("Облачная активация ещё не настроена в сборке.",13,"#b7bac9"),8);
         a.add(page,a.label("После проверки разрешение действует до 24 часов без интернета. Наличие ПК для локального монтажа не требуется.",13,"#b7bac9"),12);
-        LocalUi.button(a,page,"Обновление приложения",LocalUi.SECONDARY,()->a.newUpdaterSettings());
+        LocalUi.button(a,page,"Обновление приложения",LocalUi.SECONDARY,()->a.newUpdaterSettings());LocalUi.button(a,page,"Инструкция по приложению",LocalUi.SECONDARY,()->AppGuide.show(a));
         if(ClientLicense.active(a))LocalUi.button(a,page,"Продолжить",LocalUi.PRIMARY,()->open(a));
         LinearLayout legacy=LocalUi.card(a,page,"Старая лицензия JSON");
         try{String device=ClientLicense.device(a);a.add(legacy,a.label("Код телефона",13,"#b7bac9"),6);TextView v=a.label(device,15,"#f0effa");v.setTextIsSelectable(true);a.add(legacy,v,10);
@@ -71,7 +72,7 @@ final class LicenseScreen {
                 LicenseReminder.foreground(a);
                 if(label!=null&&label.isAttachedToWindow()){
                     if(issue==null){a.toast("Лицензия активна");show(a);}else{label.setText("Не удалось проверить: "+issue);}
-                }else if(automatic&&issue==null){TextView visible=currentStatus.get();if(visible!=null&&visible.isAttachedToWindow()&&visible.getContext()==a)show(a);}
+                }else if(automatic){TextView visible=currentStatus.get();if(visible!=null&&visible.isAttachedToWindow()&&visible.getContext()==a){visible.setText(ClientLicense.status(a));if(issue==null&&ClientLicense.active(a))a.toast("Лицензия проверена. Нажмите «Назад» для продолжения.");}}
                 else if(!automatic&&issue!=null)a.toast("Не удалось проверить ключ");
             });
         },"cf-license").start();

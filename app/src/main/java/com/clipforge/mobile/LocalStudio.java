@@ -87,7 +87,7 @@ final class LocalStudio {
         LinearLayout l=screen("Настройки",this::home,3).content;
         LinearLayout work=LocalUi.card(a,l,"Режим работы");
         LocalUi.button(a,work,"Локальный режим · телефон ▾",LocalUi.FIELD,this::choose);
-        if(a.client())LocalUi.button(a,work,"Лицензия CLIENT",LocalUi.SECONDARY,()->LicenseScreen.show(a));else LocalUi.button(a,work,"ClipForge Admin",LocalUi.SECONDARY,()->AdminLink.show(a));
+        LocalUi.button(a,work,"Лицензия CLIENT",LocalUi.SECONDARY,()->LicenseScreen.show(a));
         LinearLayout style=LocalUi.card(a,l,"Оформление");
         LocalUi.button(a,style,"Тема: "+a.themeNames[a.themeIndex()]+" ▾",LocalUi.FIELD,()->LocalUi.choose(a,"Оформление",a.themeNames,a.themeIndex(),i->{a.prefs.edit().putInt("theme",i).apply();settings();}));
         LocalUi.button(a,style,"Язык: "+CfLanguage.display()+" ▾",LocalUi.FIELD,()->LocalUi.choose(a,"Язык интерфейса",new String[]{"UA — Українська","RU — Русский","ENG — English"},CfLanguage.index(),i->{CfLanguage.set(a,i);settings();}));
@@ -99,7 +99,7 @@ final class LocalStudio {
         LocalUi.button(a,projects,"Проекты и черновики",LocalUi.SECONDARY,()->workspace().projects(this::settings));
         LocalUi.button(a,projects,"Папки телефона",LocalUi.SECONDARY,()->FolderScreen.show(a,this::settings));
         LinearLayout app=LocalUi.card(a,l,"Приложение");
-        LocalUi.button(a,app,"Обновление приложения · "+LocalUi.version(a),LocalUi.SECONDARY,()->a.newUpdaterSettings());
+        LocalUi.button(a,app,"Обновление приложения · "+LocalUi.version(a),LocalUi.SECONDARY,()->a.newUpdaterSettings());LocalUi.button(a,app,"Инструкция по приложению",LocalUi.SECONDARY,()->AppGuide.show(a));
     }
     File root(){File r=new File(a.getFilesDir(),"cf-models");r.mkdirs();return r;}
     File model(int n){return new File(root(),IDS[n]);}
