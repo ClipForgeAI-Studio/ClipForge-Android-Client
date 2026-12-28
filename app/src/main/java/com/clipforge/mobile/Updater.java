@@ -22,7 +22,7 @@ final class Updater {
     private void ui(Runnable r) { a.runOnUiThread(() -> { if (!a.isFinishing() && !a.isDestroyed()) r.run(); }); }
     String version() {
         try { return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; }
-        catch (Exception e) { return "6.5.0"; }
+        catch (Exception e) { return "6.5.1"; }
     }
     static int compare(String x, String y) {
         String[] one = x.replaceFirst("^[vV]", "").split("\\."), two = y.replaceFirst("^[vV]", "").split("\\.");
