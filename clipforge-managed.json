@@ -408,6 +408,8 @@
   "app/src/main/java/com/clipforge/mobile/Updater.java",
   "app/src/main/java/com/clipforge/mobile/VideoNames.java",
   "app/src/main/java/com/clipforge/mobile/YouTubeLinks.java",
+  "app/src/main/res/drawable-nodpi/cf71_hero.webp",
+  "app/src/main/res/drawable-nodpi/cf71_titanium.webp",
   "app/src/main/res/drawable/logo.xml",
   "app/src/main/res/drawable/splash_brand.xml",
   "gradle.properties",

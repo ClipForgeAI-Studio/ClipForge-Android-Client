@@ -65,6 +65,7 @@ final class LocalStudio {
     void home(){
         LocalUi.Screen screen=screen(null,()->a.finish(),0);LinearLayout l=screen.content;
         a.add(l,LocalUi.brandHeader(a,"Мобильная студия · "+LocalUi.version(a),this::settings,()->workspace().exports()),14);
+        a.add(l,LocalUi.hero(a,()->{if(!LicenseScreen.allow(a))return;workspace().open(0);workspace().pick(LocalWorkspace.SOURCE);},()->workspace().open(5)),14);
         LinearLayout c=LocalUi.card(a,l,null);LinearLayout statusRow=LocalUi.row(a);
         TextView status=a.label("● Локальный режим",14,a.tone(3));statusRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));
         Button mode=LocalUi.action(a,"Сменить",LocalUi.FIELD,this::choose);mode.setTextSize(12);statusRow.addView(mode,new LinearLayout.LayoutParams(-2,-2));a.add(c,statusRow,8);
@@ -80,6 +81,12 @@ final class LocalStudio {
         a.add(l,LocalUi.heading(a,"Инструменты",18),10);
         String[] names={"Авто-нарезка ≥ 61 сек","Ручной монтаж","Водяные знаки и 9:16","Полный автомат","YouTube","ИИ-уникализация","Вирусные моменты","Экспорт","История","Статистика"};
         LocalUi.tiles(a,l,names,new int[]{0,1,2,3,4,5,6,9,10,13},a.colors,new int[]{0,2,1,3,5,6,4,10,7,8},i->workspace().open(i));
+        LinearLayout recent=LocalUi.card(a,l,"Проекты и черновики");
+        try{org.json.JSONObject records=new org.json.JSONObject(workspace().prefs.getString("projects","{}"));java.util.Iterator<String> keys=records.keys();int shown=0;
+            while(keys.hasNext()&&shown<3){String name=keys.next();a.add(recent,LocalUi.muted(a,name),6);shown++;}
+            if(shown==0)a.add(recent,LocalUi.muted(a,"Пока нет сохранённых проектов"),6);
+        }catch(Exception ignored){}
+        LocalUi.button(a,recent,"Открыть проекты",LocalUi.SECONDARY,()->workspace().projects(this::home));
     }
     void editor(){if(!LicenseScreen.allow(a))return;if(processing()){a.toast("Дождитесь окончания локальной обработки");return;}workspace().stopPreview();Intent edit=new Intent();edit.setClassName(a,"com.tharunbirla.librecuts.MainActivity");a.startActivity(edit);}
     void settings(){

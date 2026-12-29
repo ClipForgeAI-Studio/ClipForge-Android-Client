@@ -64,7 +64,7 @@ final class LocalUi {
     static final class Screen {
         final MainActivity a;final LinearLayout root,top,content,footer;final ScrollView scroll;
         Screen(MainActivity a,String title,Runnable back,int nav){
-            this.a=a;root=a.column();root.setBackgroundColor(a.color(a.tone(0)));
+            this.a=a;root=a.column();if(a.themeIndex()>=7){GradientDrawable base=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{a.color(a.tone(1)),a.color(a.tone(0)),a.color(a.tone(0))});root.setBackground(base);}else root.setBackgroundColor(a.color(a.tone(0)));
             if(title!=null){LinearLayout bar=row(a);bar.setBackgroundColor(a.color(a.tone(1)));bar.setPadding(a.dp(10),a.dp(7),a.dp(12),a.dp(7));
                 if(back!=null){Button previous=small(a,"‹","Назад",back);previous.setTextColor(a.color(a.tone(3)));bar.addView(previous,new LinearLayout.LayoutParams(a.dp(44),-2));}
                 TextView t=heading(a,title,18);LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,-2,1);tp.leftMargin=a.dp(back==null?2:10);bar.addView(t,tp);bar.setMinimumHeight(a.dp(56));root.addView(bar,new LinearLayout.LayoutParams(-1,-2));root.addView(rule(a));}
@@ -78,11 +78,18 @@ final class LocalUi {
 
     static LinearLayout brandHeader(MainActivity a,String subtitle,Runnable settings,Runnable notifications){
         LinearLayout header=row(a);
-        ImageView icon=new ImageView(a);icon.setImageResource(R.drawable.splash_brand);icon.setContentDescription("ClipForge AI");
+        ImageView icon=new ImageView(a);icon.setImageResource(R.drawable.cf71_titanium);icon.setContentDescription("ClipForge AI");
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(a.dp(48),a.dp(48));ip.rightMargin=a.dp(12);header.addView(icon,ip);
         LinearLayout brand=a.column();a.add(brand,heading(a,a.client()?"ClipForge CLIENT":"ClipForge OWNER",21),3);a.add(brand,a.label(subtitle,12,MUTED),0);header.addView(brand,new LinearLayout.LayoutParams(0,-2,1));
         StudioCards.Icon bell=new StudioCards.Icon(a,"bell",a.tone(3));bell.setContentDescription(CfLanguage.tr("Центр экспорта"));bell.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);bell.setOnClickListener(v->notifications.run());header.addView(bell,new LinearLayout.LayoutParams(a.dp(40),a.dp(40)));
         TextView gear=a.label("⚙",24,a.tone(3));gear.setGravity(Gravity.CENTER);gear.setContentDescription(CfLanguage.tr("Настройки"));gear.setOnClickListener(v->settings.run());header.addView(gear,new LinearLayout.LayoutParams(a.dp(44),a.dp(48)));return header;
+    }
+    static View hero(MainActivity a,Runnable upload,Runnable youtube){
+        FrameLayout frame=new FrameLayout(a);frame.setBackground(surface(a,a.tone(0),a.tone(2),16));frame.setClipToOutline(true);
+        ImageView artwork=new ImageView(a);artwork.setImageResource(R.drawable.cf71_hero);artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);frame.addView(artwork,new FrameLayout.LayoutParams(-1,-1));artwork.setAlpha(.64f);
+        LinearLayout content=a.column();a.pad(content,18);content.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xe80a1011,0x660a1011,0x220a1011}));
+        a.add(content,heading(a,"Твоя студия монтажа",24),7);a.add(content,muted(a,"Создавай клипы из длинных видео"),14);
+        button(a,content,"Добавить видео",PRIMARY,upload);button(a,content,"YouTube",SECONDARY,youtube);frame.addView(content,new FrameLayout.LayoutParams(-1,-2));return frame;
     }
     static String version(MainActivity a){try{return a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception ignored){return "";}}
     /** Equal-height adaptive grid. Height is measured from its contents rather than fixed at 86dp. */
