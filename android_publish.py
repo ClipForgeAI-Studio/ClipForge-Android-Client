@@ -21,7 +21,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--package',required=True);p.add_argument('--edition',choices=['OWNER','CLIENT'],required=True);p.add_argument('--version',required=True);p.add_argument('--code',required=True,type=int);p.add_argument('--commit',required=True);a=p.parse_args()
     repo=os.environ['GITHUB_REPOSITORY'];tag='v'+a.version
     v=ver(a.version);client=a.edition=='CLIENT'
-    expected_repo='aleksejmitelev1488-ops/ClipForge-Android'+('-Client' if client else '')
+    expected_repo='ClipForgeAI-Studio/ClipForge-Android'+('-Client' if client else '')
     if repo.lower()!=expected_repo.lower() or a.commit!=os.environ['GITHUB_SHA']:raise ValueError('Wrong repo or commit')
     current=Path('ClipForge.apk');signers,code,name=apk_info(current,a.package,client)
     if code!=a.code or name!=a.version:raise ValueError('Incorrect APK version')
