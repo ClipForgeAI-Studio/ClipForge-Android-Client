@@ -14,6 +14,8 @@ final class ApkTransfer {
     static final int BUFFER = 256 * 1024, RETRIES = 3;
     static final String API = "https://api.github.com/repos/aleksejmitelev1488-ops/ClipForge-Android-Client/releases/latest";
     private static final String ASSET_PATH = "/repos/aleksejmitelev1488-ops/ClipForge-Android-Client/releases/assets/";
+    static final String BRAND_API = "https://api.github.com/repos/ClipForgeAI-Studio/ClipForge-Android-Client/releases/latest";
+    private static final String BRAND_ASSET_PATH = "/repos/ClipForgeAI-Studio/ClipForge-Android-Client/releases/assets/";
     interface Source { HttpURLConnection open(String range, Control control) throws IOException; }
     interface Progress { void update(String phase, long bytes, long total, int streams); }
 
@@ -53,7 +55,8 @@ final class ApkTransfer {
             return "https".equalsIgnoreCase(u.getProtocol()) && "api.github.com".equalsIgnoreCase(u.getHost())
                 && u.getUserInfo() == null && (u.getPort() == -1 || u.getPort() == 443)
                 && u.getQuery() == null && u.getRef() == null
-                && u.getPath().toLowerCase(Locale.ROOT).matches(Pattern.quote(ASSET_PATH.toLowerCase(Locale.ROOT)) + "[0-9]+");
+                && (u.getPath().toLowerCase(Locale.ROOT).matches(Pattern.quote(ASSET_PATH.toLowerCase(Locale.ROOT)) + "[0-9]+")
+                    || u.getPath().toLowerCase(Locale.ROOT).matches(Pattern.quote(BRAND_ASSET_PATH.toLowerCase(Locale.ROOT)) + "[0-9]+"));
         } catch (Exception e) { return false; }
     }
     static boolean allowed(URL u) {
@@ -80,7 +83,7 @@ final class ApkTransfer {
             if (range != null) c.setRequestProperty("Range", range);
             // Never forward the private GitHub token to the storage/CDN host.
             if ("api.github.com".equalsIgnoreCase(u.getHost())
-                    && (API.equals(u.toString()) || isAssetUrl(u.toString()))
+                    && (API.equals(u.toString()) || BRAND_API.equals(u.toString()) || isAssetUrl(u.toString()))
                     && token != null && !token.isEmpty()) c.setRequestProperty("Authorization", "Bearer " + token);
             boolean handoff = false;
             try {
@@ -97,6 +100,17 @@ final class ApkTransfer {
             } finally { if (!handoff) control.close(c); }
         }
         throw new IOException("Слишком много перенаправлений GitHub");
+    }
+    // Use the new branded release location directly when it exists. Before transfer,
+    // only an unavailable repository/release falls back to the previous exact URL.
+    static HttpURLConnection latest(String token, Control control) throws IOException {
+        HttpURLConnection c = github(BRAND_API, "application/vnd.github+json", null, token, control);
+        boolean keep = false;
+        try {
+            int code = c.getResponseCode();
+            if (code != 401 && code != 404) { keep = true; return c; }
+        } finally { if (!keep) control.close(c); }
+        return github(API, "application/vnd.github+json", null, token, control);
     }
     static String safeError(Throwable e) {
         if (e instanceof InvalidData || e instanceof HttpError) return e.getMessage();

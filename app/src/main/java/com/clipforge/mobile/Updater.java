@@ -22,7 +22,7 @@ final class Updater {
     private void ui(Runnable r) { a.runOnUiThread(() -> { if (!a.isFinishing() && !a.isDestroyed()) r.run(); }); }
     String version() {
         try { return a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; }
-        catch (Exception e) { return "6.5.2"; }
+        catch (Exception e) { return "6.5.3"; }
     }
     static int compare(String x, String y) {
         String[] one = x.replaceFirst("^[vV]", "").split("\\."), two = y.replaceFirst("^[vV]", "").split("\\.");
@@ -109,7 +109,7 @@ final class Updater {
         new Thread(() -> {
             ApkTransfer.Control control = new ApkTransfer.Control();
             try {
-                HttpURLConnection c = ApkTransfer.github(ApkTransfer.API, "application/vnd.github+json", null, p.getString("update_token",""), control);
+                HttpURLConnection c = ApkTransfer.latest(p.getString("update_token",""), control);
                 JSONObject j;
                 try {
                     int code = c.getResponseCode();
