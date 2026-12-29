@@ -104,7 +104,17 @@ public final class ClientLicense {
         try{
             conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(8000);conn.setReadTimeout(10000);conn.setRequestMethod("POST");conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json");conn.setFixedLengthStreamingMode(body.length);
             try(OutputStream out=conn.getOutputStream()){out.write(body);}
-            int status=conn.getResponseCode();if(status==403||status==404||status==409||status==410)throw new Rejected();
+            int status=conn.getResponseCode();
+            if(status==403||status==410){
+                // A Cloudflare/CDN error is not a confirmed license denial.
+                boolean denied=false;
+                try(InputStream in=conn.getErrorStream()){
+                    String content=conn.getContentType();
+                    if(content!=null&&"application/json".equalsIgnoreCase(content.split(";",2)[0].trim())&&in!=null)
+                        denied="license_rejected".equals(new JSONObject(text(in,4096)).optString("error_code"));
+                }catch(Exception ignored){}
+                if(denied)throw new Rejected();
+            }
             if(status!=200)throw new IOException("Сервис лицензий временно недоступен");
             String raw;try(InputStream in=conn.getInputStream()){raw=text(in,65536);}
             check(c,raw,true);return raw;
