@@ -177,6 +177,88 @@ html.cf-android-main #proStudio #peFormatTop{position:relative;z-index:3}
  html.cf-android-main #proStudio #peTrack .segment{height:52px!important}
  html.cf-android-main #proStudio #peTrack canvas{top:83px!important;height:30px!important}
 }
+/* ClipForge 7.1.2: actual PC editor controls, independently scrolling mobile sheet.
+   Nothing here affects the standalone Windows desktop. */
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet:not(.cf73-sheet-open) #cfEditorMain>.cf2-quick{display:none!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain:not([hidden]):not(.hidden){
+ width:100%!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important;
+ grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"upload" "player"!important;
+ grid-template-rows:auto auto!important;align-content:start!important;height:auto!important;min-height:0!important;max-height:none!important;gap:8px!important;
+ padding:8px 9px 78px!important;overflow:visible!important;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet body{padding:0!important;overflow-x:hidden!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf2-upload{
+ display:grid!important;grid-template-columns:minmax(110px,.85fr) minmax(0,1.15fr)!important;gap:6px!important;align-items:stretch!important;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf2-upload>.cf2-pick{min-height:42px!important;padding:7px 8px!important;font-size:12px!important;line-height:1.2!important;color:#071a13!important;background:var(--studio-accent)!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf2-upload>.cf2-file{grid-column:auto!important;min-height:42px!important;min-width:0!important;padding:4px 6px!important;gap:5px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-file-icon{width:21px!important;height:21px!important;flex:0 0 21px!important;background:transparent!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-file-copy{font-size:11px!important;overflow:hidden!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-file-close{min-width:30px;min-height:36px;padding:3px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>aside{grid-area:player!important;gap:7px!important;min-width:0!important;max-width:100%!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-playerbar{gap:3px 6px!important;min-height:0!important;padding:4px 7px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-playerbar #previewScrubRange{min-height:22px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf3-volume{min-height:22px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf3-volume input{min-height:22px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-timeline #clipsContainer{overflow-x:auto!important;overflow-y:hidden!important;overscroll-behavior-x:contain;max-width:100%!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf73-dock {
+ position:fixed!important;z-index:65;left:0;right:0;bottom:0;width:100%;box-sizing:border-box;
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:7px;
+ align-items:stretch;background:var(--studio-panel);border-top:1px solid var(--studio-edge);padding:7px 9px max(7px,env(safe-area-inset-bottom));
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf73-dock[hidden]{display:none!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf73-dock>*,html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf73-dock .cf2-export-target{min-width:0;max-width:100%}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cf73SettingsToggle,html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf73-dock #btnExportVideo{
+ position:static!important;width:100%!important;min-width:0!important;min-height:46px!important;height:100%!important;max-width:100%!important;
+ display:flex!important;align-items:center;justify-content:center;text-align:center;box-sizing:border-box;padding:7px 5px!important;line-height:1.2!important;font-size:12px!important;font-weight:700!important;white-space:normal!important;border-radius:9px!important;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cf73SettingsToggle{background:var(--studio-bg)!important;color:var(--studio-ink)!important;border:1px solid var(--studio-edge)!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf73-dock #btnExportVideo{background:var(--studio-accent)!important;color:#081d16!important;border:1px solid var(--studio-accent)!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf73-dock #btnExportVideo:disabled{opacity:.45}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf73-dock #btnExportVideo[hidden]{display:none!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf73-shade{display:none!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet.cf73-sheet-open,
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet.cf73-sheet-open body{overflow:hidden!important;overscroll-behavior:none!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet.cf73-sheet-open #cfEditorMain>.cf73-shade{display:block!important;position:fixed;inset:0;z-index:70;background:#0002;touch-action:none}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet.cf73-sheet-open #cfEditorMain>.cf2-quick {
+ display:flex!important;position:fixed!important;flex-flow:column nowrap!important;align-items:stretch!important;justify-content:flex-start!important;
+ z-index:71!important;inset:auto 0 0 0!important;margin:0!important;width:100%!important;max-width:100%!important;
+ height:min(62dvh,560px)!important;max-height:calc(100dvh - 52px)!important;min-height:0!important;box-sizing:border-box!important;
+ padding:0 10px max(10px,env(safe-area-inset-bottom))!important;gap:8px!important;border:1px solid var(--studio-edge)!important;
+ border-radius:14px 14px 0 0!important;background:var(--studio-panel)!important;box-shadow:0 -8px 28px #0006!important;
+ overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important;scrollbar-width:thin;touch-action:pan-x pan-y;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf2-quick>*{flex:0 0 auto!important;min-width:0!important;max-width:100%!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain>.cf2-quick>h3{display:none!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf73-sheet-head{
+ position:sticky!important;top:0!important;z-index:10!important;display:flex!important;justify-content:space-between;align-items:center;gap:8px;
+ background:var(--studio-panel)!important;padding:6px 0;border-bottom:1px solid var(--studio-edge);color:var(--studio-ink);font-size:15px;font-weight:750;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cf73SettingsClose{flex:0 0 auto;min-height:44px!important;min-width:70px!important;padding:7px 10px!important;background:var(--studio-bg)!important;color:var(--studio-ink)!important;border:1px solid var(--studio-edge);border-radius:8px;font-size:12px;font-weight:650}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf7-inspector-scroll{
+ display:block!important;flex:none!important;max-height:none!important;min-height:0!important;overflow:visible!important;padding:0!important;scrollbar-gutter:auto!important;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf7-inspector-scroll>section{min-width:0!important;max-width:100%!important;gap:6px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf3-settings-tabs{
+ position:static!important;display:flex!important;flex-flow:row nowrap!important;align-items:stretch!important;min-width:0!important;max-width:100%!important;gap:5px!important;overflow-x:auto!important;overflow-y:hidden!important;z-index:auto!important;padding:2px 0 6px!important;overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf3-settings-tabs[hidden]{display:none!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf3-settings-tabs>button{
+ flex:0 0 auto!important;min-height:42px!important;max-width:180px!important;padding:7px 10px!important;font-size:12px!important;line-height:1.2!important;white-space:normal!important;overflow-wrap:normal!important;
+}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf3-active-group{min-width:0!important;max-width:100%!important;width:100%!important;box-sizing:border-box!important;padding:10px!important;overflow:visible!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf3-active-group :is(input,textarea,select,button,label){min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf3-active-group input[type=range]{touch-action:pan-x}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf3-active-group label{overflow-wrap:break-word}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf71-mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf71-mode-grid button{min-height:48px!important;padding:6px!important;display:flex!important;align-items:center;justify-content:center;gap:5px;white-space:normal;font-size:12px;line-height:1.2}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick .cf71-mode-grid svg{width:17px;height:17px;flex:0 0 17px}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet .cf2-quick>.cf2-action-row{gap:6px!important}
+html.cf-android-main.cf2-workspace.cf73-mobile-sheet.cf73-sheet-open #toastBox{z-index:1000!important}
+@media(orientation:landscape) and (min-width:620px){
+ html.cf-android-main.cf2-workspace.cf73-mobile-sheet #cfEditorMain:not([hidden]):not(.hidden){grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"upload" "player"!important}
+ html.cf-android-main.cf2-workspace.cf73-mobile-sheet.cf73-sheet-open #cfEditorMain>.cf2-quick{height:100dvh!important;max-height:100dvh!important;left:auto!important;width:min(390px,57vw)!important;border-radius:12px 0 0 12px!important}
+}
 `;
 function synthMouse(target,type,e,buttons){
  target.dispatchEvent(new MouseEvent(type,{bubbles:true,cancelable:true,view:root,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX||0,screenY:e.screenY||0,button:0,buttons}));
@@ -273,10 +355,55 @@ root.cfAndroidAddYouTubeLinks=links=>{
  input.scrollIntoView({block:'center',behavior:'smooth'});return add.length;
 };
 root.cfAndroidScrollYouTubeQueue=()=>{const el=doc.getElementById('ytQueueStatus');if(!el)return false;el.scrollIntoView({block:'start',behavior:'smooth'});return true;};
+/* Install once per real WebView document; uses the PC's existing inputs and handlers. */
+function installMobileSheet(){
+ const main=doc.getElementById('cfEditorMain'),quick=main?.querySelector(':scope > .cf2-quick'),target=quick?.querySelector(':scope > .cf2-export-target');
+ if(root.cfAndroidMainSheet&&root.cfAndroidMainSheet.main===main&&root.cfAndroidMainSheet.quick===quick){
+  root.cfAndroidMainSheet.close();return true;
+ }
+ if(!main||!quick||!target||!target.querySelector('#btnExportVideo'))return false;
+ const cls=doc.documentElement.classList;
+ const makeButton=(id,label)=>{const b=node('button','',label);b.type='button';b.id=id;return b;};
+ const dock=node('div','cf73-dock'),toggle=makeButton('cf73SettingsToggle','Настройки');
+ const shade=node('div','cf73-shade');shade.setAttribute('aria-hidden','true');
+ const head=node('div','cf73-sheet-head'),title=node('span','','Настройки'),close=makeButton('cf73SettingsClose','Закрыть ×');
+ quick.id=quick.id||'cf73SettingsPanel';
+ toggle.setAttribute('aria-controls',quick.id);toggle.setAttribute('aria-expanded','false');
+ close.setAttribute('aria-label','Закрыть настройки');
+ head.append(title,close);quick.prepend(head);dock.append(toggle,target);main.append(dock,shade);
+ cls.add('cf73-mobile-sheet');
+ let opened=false;
+ const isEditor=()=>!main.hidden&&!main.classList.contains('hidden');
+ function setOpen(value,restoreFocus=false){
+  const next=!!value&&isEditor();
+  const changed=opened!==next;opened=next;
+  cls.toggle('cf73-sheet-open',opened);toggle.setAttribute('aria-expanded',String(opened));
+  quick.setAttribute('aria-hidden',String(!opened));if('inert' in quick)quick.inert=!opened;
+  if(changed&&opened){quick.scrollTop=0;close.focus({preventScroll:true});}
+  if(changed&&!opened&&restoreFocus&&isEditor())toggle.focus({preventScroll:true});
+  return changed;
+ }
+ function dismiss(){return opened?setOpen(false,true):false;}
+ toggle.addEventListener('click',()=>setOpen(!opened,true));
+ close.addEventListener('click',dismiss);
+ shade.addEventListener('click',dismiss);
+ doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&opened){e.preventDefault();dismiss();}});
+ quick.addEventListener('click',e=>{
+  if(e.target.closest?.('.cf3-settings-tabs button'))root.requestAnimationFrame(()=>{quick.scrollTop=0;});
+ });
+ const checkRoute=()=>{if(!isEditor()||doc.fullscreenElement||doc.getElementById('proStudio')?.matches(':not([hidden])'))setOpen(false);};
+ const watch=new MutationObserver(checkRoute);watch.observe(main,{attributes:true,attributeFilter:['hidden','class']});
+ const pro=doc.getElementById('proStudio');if(pro)watch.observe(pro,{attributes:true,attributeFilter:['hidden','class']});
+ doc.addEventListener('fullscreenchange',checkRoute);
+ root.cfAndroidMainSheet={main,quick,close:()=>setOpen(false),dismiss};
+ root.cfAndroidMainCloseSettings=dismiss;
+ setOpen(false);return true;
+}
+
 function mobileMain(cfg){
  if(cfg&&cfg.lang&&typeof root.cfSetLanguage==="function")root.cfSetLanguage(cfg.lang);
  if(!doc.getElementById('cfEditorMain'))return false;
- style('cfAndroidMainStyle',theme(cfg)+mainCSS);doc.documentElement.classList.add('cf-android-main');root.cfUseMobileStudio?.();
+ style('cfAndroidMainStyle',theme(cfg)+mainCSS);doc.documentElement.classList.add('cf-android-main');root.cfUseMobileStudio?.();installMobileSheet();
  const links=doc.getElementById('ytLinks');if(links){links.spellcheck=false;links.setAttribute('autocapitalize','off');links.setAttribute('autocomplete','off');}
  if(!root.cfAndroidMainReady){
   doc.addEventListener('click',e=>{

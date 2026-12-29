@@ -25,7 +25,7 @@ final class LocalWorkspace {
     final Handler handler=new Handler(Looper.getMainLooper());
     JSONObject draft;int mode=1,slot=0;VideoView preview;File copyFile;
     String group="video",previewSource="";int previewMs=0;boolean previewReady=false;
-    LocalUi.Screen editorScreen;LinearLayout previewHost,tabsHost;
+    LocalUi.Screen editorScreen;LinearLayout previewHost,tabsHost;View editorSpacer;FrameLayout previewFrame;Button editorSettingsButton;boolean editorSettingsOpen=false,editorWide=false;
     LocalWorkspace(LocalStudio local){
         this.local=local;this.a=local.a;this.prefs=a.getSharedPreferences("cf_local_workspace",0);
         engine=Engine.get(a);try{draft=new JSONObject(prefs.getString("draft","{}"));}catch(Exception e){draft=new JSONObject();}
@@ -33,7 +33,7 @@ final class LocalWorkspace {
     }
     void put(String k,Object v){try{draft.put(k,v);prefs.edit().putString("draft",draft.toString()).apply();}catch(JSONException e){a.toast(e.getMessage());}}
     JSONArray arr(String k){JSONArray j=draft.optJSONArray(k);return j==null?new JSONArray():j;}
-    void stopPreview(){if(preview!=null){if(previewReady)previewMs=preview.getCurrentPosition();preview.stopPlayback();preview=null;}previewReady=false;}
+    void stopPreview(){if(preview!=null){if(previewReady)previewMs=preview.getCurrentPosition();preview.stopPlayback();preview=null;}previewReady=false;previewFrame=null;}
     LinearLayout page(String title,Runnable back){stopPreview();return local.screen(title,back==null?()->local.home():back,0).content;}
     LinearLayout card(LinearLayout page,String title){return LocalUi.card(a,page,title);}
     Button button(LinearLayout c,String name,Runnable run){return LocalUi.button(a,c,name,LocalUi.SECONDARY,run);}
@@ -51,7 +51,7 @@ final class LocalWorkspace {
     static String stem(String name){String s=name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").replaceFirst("\\.[^.]+$","").trim();if(s.isEmpty())s="Видео";while(s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>160)s=s.substring(0,s.offsetByCodePoints(s.length(),-1));return s;}
     void open(int i){if(!LicenseScreen.allow(a))return;
         if(i==10){exports();return;}
-        group=(i==0||i==2||i==4)?"cut":"video";
+        editorSettingsOpen=false;group=(i==0||i==2||i==4)?"cut":"video";
         if(i==5){youtube();return;}
         if(i==7){history();return;}
         if(i==8){statistics();return;}
@@ -64,15 +64,29 @@ final class LocalWorkspace {
         if(i!=0&&i!=1&&i!=2&&i!=3&&i!=4&&i!=6)i=1;
         mode=i;put("current_mode",i);
         if(!Arrays.asList(groupIds()).contains(group))group="video";
-        stopPreview();editorScreen=local.screen(a.tabNames[i],()->local.home(),0);
+        stopPreview();editorScreen=local.screen(a.tabNames[i],()->{if(editorSettingsOpen){editorSettingsOpen=false;applyEditorSettingsVisibility();}else local.home();},0);
         tabsHost=a.column();editorScreen.top.addView(tabsHost,new LinearLayout.LayoutParams(-1,-2));
         previewHost=a.column();a.pad(previewHost,8);
-        if(a.getResources().getConfiguration().screenWidthDp>=700){
+        editorWide=a.getResources().getConfiguration().screenWidthDp>=700;editorSpacer=null;
+        if(editorWide){
             LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.HORIZONTAL);int index=editorScreen.root.indexOfChild(editorScreen.scroll);
             editorScreen.root.removeView(editorScreen.scroll);editorScreen.root.addView(body,index,new LinearLayout.LayoutParams(-1,0,1));
             body.addView(previewHost,new LinearLayout.LayoutParams(0,-1,1));body.addView(editorScreen.scroll,new LinearLayout.LayoutParams(a.dp(350),-1));
-        }else editorScreen.top.addView(previewHost,0,new LinearLayout.LayoutParams(-1,-2));
+        }else{
+            editorScreen.top.addView(previewHost,0,new LinearLayout.LayoutParams(-1,-2));
+            editorSpacer=new View(a);int footerIndex=editorScreen.root.indexOfChild(editorScreen.footer);
+            editorScreen.root.addView(editorSpacer,footerIndex,new LinearLayout.LayoutParams(-1,0,1));
+        }
         renderGroup(false);
+    }
+    void applyEditorSettingsVisibility(){
+        if(editorScreen==null)return;
+        int visible=editorSettingsOpen?View.VISIBLE:View.GONE;
+        tabsHost.setVisibility(visible);editorScreen.scroll.setVisibility(visible);
+        if(editorSpacer!=null)editorSpacer.setVisibility(editorSettingsOpen?View.GONE:View.VISIBLE);
+        if(editorSettingsButton!=null){editorSettingsButton.setText(CfLanguage.tr(editorSettingsOpen?"Скрыть настройки":"Настройки"));editorSettingsButton.setSelected(editorSettingsOpen);}
+        if(previewFrame!=null){int h=a.getResources().getConfiguration().screenHeightDp;int dp=editorWide?Math.min(360,Math.max(140,h/2)):editorSettingsOpen?Math.min(180,Math.max(96,h/4)):Math.min(420,Math.max(160,(int)(h*.56f)));
+            ViewGroup.LayoutParams p=previewFrame.getLayoutParams();p.height=a.dp(dp);previewFrame.setLayoutParams(p);}
     }
     void selectGroup(String next){if(next.equals(group))return;group=next;renderGroup(false);}
     void refreshGroup(){if(editorScreen==null||!editorScreen.root.isAttachedToWindow()){show(mode);return;}renderGroup(true);}
@@ -100,8 +114,12 @@ final class LocalWorkspace {
         }
         LinearLayout footer=editorScreen.footer;footer.removeAllViews();footer.setBackgroundColor(a.color(a.tone(1)));a.pad(footer,10);
         int count=arr("sources").length();String quality=draft.optString("resolution","720")+"p · "+draft.optString("fps","30")+" FPS";
-        footer.setVisibility(count==0&&"video".equals(group)?View.GONE:View.VISIBLE);
-        if(footer.getVisibility()==View.VISIBLE)LocalUi.button(a,footer,count==0?"+ Добавить видео":"↓ Экспорт · "+quality+(count>1&&i!=2?" · "+count:""),LocalUi.PRIMARY,count==0?()->pick(SOURCE):this::enqueue);
+        footer.setVisibility(View.VISIBLE);LinearLayout actions=LocalUi.row(a);
+        editorSettingsButton=LocalUi.action(a,"Настройки",LocalUi.SECONDARY,()->{editorSettingsOpen=!editorSettingsOpen;applyEditorSettingsVisibility();});
+        LinearLayout.LayoutParams settingsLp=new LinearLayout.LayoutParams(0,-1,1);settingsLp.rightMargin=a.dp(8);actions.addView(editorSettingsButton,settingsLp);
+        Button export=LocalUi.action(a,count==0?"+ Добавить видео":"↓ Экспорт · "+quality+(count>1&&i!=2?" · "+count:""),LocalUi.PRIMARY,count==0?()->pick(SOURCE):this::enqueue);
+        actions.addView(export,new LinearLayout.LayoutParams(0,-1,1.5f));footer.addView(actions,new LinearLayout.LayoutParams(-1,-2));
+        applyEditorSettingsVisibility();
         final ScrollView sc=editorScreen.scroll;sc.post(()->sc.scrollTo(0,y));
     }
     void buildVideo(LinearLayout l){
@@ -123,7 +141,7 @@ final class LocalWorkspace {
             if(preview!=null){preview.start();return;}
             if(!uri.equals(previewSource)){previewMs=0;previewSource=uri;}
             VideoView p=new VideoView(a);preview=p;previewReady=false;
-            FrameLayout frame=new FrameLayout(a);frame.setBackgroundColor(a.color("#000000"));frame.addView(p,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
+            FrameLayout frame=new FrameLayout(a);previewFrame=frame;frame.setBackgroundColor(a.color("#000000"));frame.addView(p,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
             parent.addView(frame,new LinearLayout.LayoutParams(-1,a.dp(a.getResources().getConfiguration().screenWidthDp>=700?300:160)));
             MediaController ctl=new MediaController(a);ctl.setAnchorView(frame);p.setMediaController(ctl);
             p.setOnErrorListener((x,y,z)->{a.toast("Не удалось открыть видео");return true;});

@@ -65,7 +65,7 @@ final class LocalStudio {
     void home(){
         LocalUi.Screen screen=screen(null,()->a.finish(),0);LinearLayout l=screen.content;
         a.add(l,LocalUi.brandHeader(a,"Мобильная студия · "+LocalUi.version(a),this::settings,()->workspace().exports()),14);
-        a.add(l,LocalUi.hero(a,()->{if(!LicenseScreen.allow(a))return;workspace().open(0);workspace().pick(LocalWorkspace.SOURCE);},()->workspace().open(5)),14);
+
         LinearLayout c=LocalUi.card(a,l,null);LinearLayout statusRow=LocalUi.row(a);
         TextView status=a.label("● Локальный режим",14,a.tone(3));statusRow.addView(status,new LinearLayout.LayoutParams(0,-2,1));
         Button mode=LocalUi.action(a,"Сменить",LocalUi.FIELD,this::choose);mode.setTextSize(12);statusRow.addView(mode,new LinearLayout.LayoutParams(-2,-2));a.add(c,statusRow,8);
