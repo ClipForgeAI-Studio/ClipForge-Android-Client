@@ -25,7 +25,7 @@ final class LocalWorkspace {
     final Handler handler=new Handler(Looper.getMainLooper());
     JSONObject draft;int mode=1,slot=0;VideoView preview;File copyFile;
     String group="video",previewSource="";int previewMs=0;boolean previewReady=false;
-    LocalUi.Screen editorScreen;
+    LocalUi.Screen editorScreen;LinearLayout previewHost,tabsHost;
     LocalWorkspace(LocalStudio local){
         this.local=local;this.a=local.a;this.prefs=a.getSharedPreferences("cf_local_workspace",0);
         engine=Engine.get(a);try{draft=new JSONObject(prefs.getString("draft","{}"));}catch(Exception e){draft=new JSONObject();}
@@ -51,7 +51,7 @@ final class LocalWorkspace {
     static String stem(String name){String s=name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]","_").replaceFirst("\\.[^.]+$","").trim();if(s.isEmpty())s="Видео";while(s.getBytes(java.nio.charset.StandardCharsets.UTF_8).length>160)s=s.substring(0,s.offsetByCodePoints(s.length(),-1));return s;}
     void open(int i){if(!LicenseScreen.allow(a))return;
         if(i==10){exports();return;}
-        group="video";
+        group=(i==0||i==2||i==4)?"cut":"video";
         if(i==5){youtube();return;}
         if(i==7){history();return;}
         if(i==8){statistics();return;}
@@ -64,15 +64,28 @@ final class LocalWorkspace {
         if(i!=0&&i!=1&&i!=2&&i!=3&&i!=4&&i!=6)i=1;
         mode=i;put("current_mode",i);
         if(!Arrays.asList(groupIds()).contains(group))group="video";
-        editorScreen=local.screen(a.tabNames[i],()->local.home(),0);
+        stopPreview();editorScreen=local.screen(a.tabNames[i],()->local.home(),0);
+        tabsHost=a.column();editorScreen.top.addView(tabsHost,new LinearLayout.LayoutParams(-1,-2));
+        previewHost=a.column();a.pad(previewHost,8);
+        if(a.getResources().getConfiguration().screenWidthDp>=700){
+            LinearLayout body=new LinearLayout(a);body.setOrientation(LinearLayout.HORIZONTAL);int index=editorScreen.root.indexOfChild(editorScreen.scroll);
+            editorScreen.root.removeView(editorScreen.scroll);editorScreen.root.addView(body,index,new LinearLayout.LayoutParams(-1,0,1));
+            body.addView(previewHost,new LinearLayout.LayoutParams(0,-1,1));body.addView(editorScreen.scroll,new LinearLayout.LayoutParams(a.dp(350),-1));
+        }else editorScreen.top.addView(previewHost,0,new LinearLayout.LayoutParams(-1,-2));
         renderGroup(false);
     }
     void selectGroup(String next){if(next.equals(group))return;group=next;renderGroup(false);}
     void refreshGroup(){if(editorScreen==null||!editorScreen.root.isAttachedToWindow()){show(mode);return;}renderGroup(true);}
     void renderGroup(boolean preserveScroll){
-        int y=preserveScroll?editorScreen.scroll.getScrollY():0;stopPreview();prefs.edit().putString("current_group",group).apply();
+        int y=preserveScroll?editorScreen.scroll.getScrollY():0;prefs.edit().putString("current_group",group).apply();
         String[] ids=groupIds(),labels=new String[ids.length];for(int k=0;k<ids.length;k++)labels[k]=groupName(ids[k]);
-        LocalUi.tabs(a,editorScreen.top,labels,ids,group,this::selectGroup);
+        LocalUi.tabs(a,tabsHost,labels,ids,group,this::selectGroup);
+        String src=arr("sources").optString(0,"");
+        if(previewHost.getChildCount()==0||!src.equals(previewSource)||(!src.isEmpty()&&preview==null)||(src.isEmpty()&&previewHost.getChildCount()>1)){
+            stopPreview();previewHost.removeAllViews();previewSource=src;previewMs=0;
+            if(src.isEmpty())LocalUi.button(a,previewHost,"+ Добавить видео",LocalUi.PRIMARY,()->pick(SOURCE));
+            else previewButton(previewHost,src);
+        }
         LinearLayout l=editorScreen.content;l.removeAllViews();int i=mode;
         switch(group){
             case "video":buildVideo(l);break;
@@ -101,28 +114,30 @@ final class LocalWorkspace {
             Button b=LocalUi.small(a,"×","Удалить из проекта",()->{JSONArray next=new JSONArray();for(int k=0;k<src.length();k++)if(k!=idx)next.put(src.optString(k));put("sources",next);if(idx==0){put("ranges",new JSONArray());put("rangeStartText","00:00.000");put("rangeEndText","");stopPreview();previewSource="";previewMs=0;}refreshGroup();});
             row.addView(b,new LinearLayout.LayoutParams(a.dp(44),-2));a.add(sources,row,5);
         }
-        if(src.length()>0)previewButton(sources,src.optString(0));
+        if(src.length()>0)text(sources,"Предпросмотр находится над настройками.");
         if(mode==2)LocalUi.button(a,l,"Профессиональный редактор · дорожки и переходы",LocalUi.SECONDARY,this::advanced);
         if(mode==3)text(l,"Полный автомат: обработает все выбранные видео по очереди, применяя настройки и знаки.");
     }
     void previewButton(LinearLayout parent,String uri){
-        button(parent,"▶ Предпросмотр исходника",()->{
+        Runnable open=()->{
             if(preview!=null){preview.start();return;}
             if(!uri.equals(previewSource)){previewMs=0;previewSource=uri;}
             VideoView p=new VideoView(a);preview=p;previewReady=false;
             FrameLayout frame=new FrameLayout(a);frame.setBackgroundColor(a.color("#000000"));frame.addView(p,new FrameLayout.LayoutParams(-1,-1,Gravity.CENTER));
-            parent.addView(frame,new LinearLayout.LayoutParams(-1,a.dp(220)));
+            parent.addView(frame,new LinearLayout.LayoutParams(-1,a.dp(a.getResources().getConfiguration().screenWidthDp>=700?300:160)));
             MediaController ctl=new MediaController(a);ctl.setAnchorView(frame);p.setMediaController(ctl);
             p.setOnErrorListener((x,y,z)->{a.toast("Не удалось открыть видео");return true;});
-            p.setOnPreparedListener(x->{if(preview!=p)return;previewReady=true;p.seekTo(Math.max(1,previewMs));p.start();});p.setVideoURI(Uri.parse(uri));
-        });
+            p.setOnPreparedListener(x->{if(preview!=p)return;previewReady=true;p.seekTo(Math.max(1,previewMs));});p.setVideoURI(Uri.parse(uri));
+        };
+        button(parent,"▶ Воспроизвести / открыть видео",()->{if(previewReady)preview.start();else open.run();});
+        open.run();
     }
     void trackTime(EditText field,String key){field.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int count){put(key,s.toString());}public void afterTextChanged(android.text.Editable e){}});}
     void buildCut(LinearLayout l,int i){
         if(i==2){
             LinearLayout trim=card(l,"Ручная нарезка");
             text(trim,"Выберите начало и конец по времени или по позиции в предпросмотре. Редактируется первое видео списка.");
-            if(arr("sources").length()>0)previewButton(trim,arr("sources").optString(0));
+            
             EditText start=LocalUi.field(a,trim,"Начало (ММ:СС.мс)",draft.optString("rangeStartText","00:00.000")),end=LocalUi.field(a,trim,"Конец (ММ:СС.мс)",draft.optString("rangeEndText",""));
             trackTime(start,"rangeStartText");trackTime(end,"rangeEndText");
             button(trim,"Начало с позиции видео",()->{if(previewReady)start.setText(LocalRender.timecode(preview.getCurrentPosition()/1000.));else if(arr("sources").length()>0&&previewSource.equals(arr("sources").optString(0)))start.setText(LocalRender.timecode(previewMs/1000.));else a.toast("Сначала откройте предпросмотр");});
@@ -144,12 +159,29 @@ final class LocalWorkspace {
             button(trim,"Профессиональный редактор · дорожки и переходы",()->advanced());
         }
         if(i==0||i==3){
-            LinearLayout detect=card(l,"Авто-нарезка по заставкам");
+            LinearLayout detect=card(l,"Способ нарезки");
+            if(i==0)option(detect,"Режим","cutKind",new String[]{"По заставкам","По смене сцен","По длительности","Участок от–до"},new String[]{"bumper","scene","length","excerpt"},"bumper");
+            String kind=i==3?"bumper":draft.optString("cutKind","bumper");
+            if("scene".equals(kind)){
+                slider(detect,"Чувствительность","sceneSensitivity",45,1,100,"%");
+                check(detect,"Любая длительность","sceneAny",true);
+                text(detect,"Поиск резких смен кадра через FFmpeg. При ограничениях используются ближайшие допустимые границы.");
+            }
+            if("length".equals(kind)||("scene".equals(kind)&&!draft.optBoolean("sceneAny",true))){
+                EditText min=LocalUi.field(a,detect,"От, секунд",draft.optString("autoMin","61"));
+                EditText max=LocalUi.field(a,detect,"До, секунд",draft.optString("autoMax","90"));trackTime(min,"autoMin");trackTime(max,"autoMax");text(detect,"Равные значения — точная длительность; короткий остаток сохраняется.");
+            }
+            if("excerpt".equals(kind)){
+                EditText start=LocalUi.field(a,detect,"Начало",draft.optString("autoFrom","00:00")),end=LocalUi.field(a,detect,"Конец",draft.optString("autoTo","01:01"));trackTime(start,"autoFrom");trackTime(end,"autoTo");
+                button(detect,"Начало с позиции видео",()->{if(previewReady)start.setText(LocalRender.timecode(preview.getCurrentPosition()/1000.));});
+                button(detect,"Конец с позиции видео",()->{if(previewReady)end.setText(LocalRender.timecode(preview.getCurrentPosition()/1000.));});
+            }
+            if("bumper".equals(kind)){
             refs(detect,"Эталоны заставок","bumpers",BUMPER);
             refs(detect,"Эталоны рекламы","ads",AD);
             text(detect,"Клипы от 01:01. Короткие участки объединяются. Сопоставление по кадрам экспериментальное — проверяйте результат.");
             slider(detect,"Чувствительность","sensitivity",45,15,85,"%");
-            check(detect,"Подрезать финальную заставку","outro",true);
+            check(detect,"Подрезать финальную заставку","outro",true);}
         }
         if(i==4){
             LinearLayout ai=card(l,"Поиск кандидатов на интересные моменты");
@@ -212,7 +244,7 @@ final class LocalWorkspace {
         if(values.length()>0)button(c,"Очистить: "+title,()->{put(k,new JSONArray());refreshGroup();});
     }
     void check(LinearLayout c,String name,String key,boolean def){
-        CheckBox b=new CheckBox(a);b.setText(CfLanguage.tr(name));b.setTextColor(a.color("#f0effa"));b.setButtonTintList(android.content.res.ColorStateList.valueOf(a.color(a.tone(3))));b.setChecked(draft.optBoolean(key,def));b.setTextSize(14);b.setSingleLine(false);b.setMinHeight(a.dp(44));a.add(c,b,3);b.setOnCheckedChangeListener((v,x)->put(key,x));
+        CheckBox b=new CheckBox(a);b.setText(CfLanguage.tr(name));b.setTextColor(a.color("#f0effa"));b.setButtonTintList(android.content.res.ColorStateList.valueOf(a.color(a.tone(3))));b.setChecked(draft.optBoolean(key,def));b.setTextSize(14);b.setSingleLine(false);b.setMinHeight(a.dp(44));a.add(c,b,3);b.setOnCheckedChangeListener((v,x)->{put(key,x);if("sceneAny".equals(key))refreshGroup();});
     }
     void slider(LinearLayout c,String label,String key,int def,int min,int max,String suffix){
         int value=Math.max(min,Math.min(max,draft.optInt(key,def)));TextView t=a.label(label+": "+value+suffix,13,"#e5e7ee");a.add(c,t,2);
@@ -428,19 +460,29 @@ final class LocalWorkspace {
                 if(start>=0&&hits>=2)out.add(new LocalRender.Range(Math.max(0,start-step/2),Math.min(duration,last+step/2)));
             }finally{r.release();}return out;
         }
-        List<List<LocalRender.Range>> candidates(Job j,File file,double duration)throws Exception{
-            if(duration<61)return Collections.emptyList();
-            MediaMetadataRetriever r=new MediaMetadataRetriever();ArrayList<Double> motion=new ArrayList<>();int[] prev=null;
-            try{r.setDataSource(file.getAbsolutePath());for(double t=0;t<duration;t+=2){verify(j);int[] px=frame(r,t);motion.add(prev==null||px==null?0.:distance(prev,px));prev=px;if(((int)t)%20==0)phase(j,"Оценка движения…",(int)(t*20/duration));}}finally{r.release();}
-            ArrayList<double[]> best=new ArrayList<>();for(int i=0;i+31<=motion.size();i++){double start=i*2.;if(start+61>duration)break;double score=0;for(int k=i;k<i+31;k++)score+=motion.get(k);best.add(new double[]{start,score});}
-            best.sort((x,y)->Double.compare(y[1],x[1]));List<List<LocalRender.Range>> result=new ArrayList<>();List<LocalRender.Range> used=new ArrayList<>();
-            for(double[] x:best){boolean overlap=false;for(LocalRender.Range u:used)if(x[0]<u.end&&x[0]+61>u.start)overlap=true;if(overlap)continue;LocalRender.Range v=new LocalRender.Range(x[0],x[0]+61);used.add(v);result.add(Collections.singletonList(v));if(result.size()>=Math.max(1,Math.min(5,j.cfg.optInt("candidates",3))))break;}return result;
+        List<Double> scenes(Job j,File file,double duration)throws Exception{
+            double threshold=.60-.0045*Math.max(1,Math.min(100,j.cfg.optInt("sceneSensitivity",45)));
+            phase(j,"Поиск смены сцен…",0);
+            FFmpegSession session=ff(j,new String[]{"-hide_banner","-nostdin","-threads","2","-i",file.getAbsolutePath(),"-map","0:v:0","-an","-sn","-vf","scale=160:-2:flags=fast_bilinear,select=gt(scene\\,"+LocalRender.f(threshold)+"),showinfo","-f","null","-"},duration,0,20,360);
+            List<Double> cuts=new ArrayList<>();String logs=session.getAllLogsAsString();
+            java.util.regex.Matcher m=java.util.regex.Pattern.compile("pts_time:([0-9.eE+\\-]+)").matcher(logs==null?"":logs);
+            while(m.find()){double t=Double.parseDouble(m.group(1));if(t>.01&&t<duration-.01&&(cuts.isEmpty()||t-cuts.get(cuts.size()-1)>=.08))cuts.add(t);if(cuts.size()>5000)throw new IOException("Слишком много смен сцен. Уменьшите чувствительность.");}
+            return cuts;
         }
-        FFmpegSession ff(Job j,String[] args,double duration,int base,int span)throws Exception{
-            verify(j);CountDownLatch latch=new CountDownLatch(1);AtomicReference<FFmpegSession> result=new AtomicReference<>();
+        List<List<LocalRender.Range>> candidates(Job j,File file,double duration)throws Exception{
+            if(duration<1)return Collections.emptyList();double length=Math.min(61,duration),step=Math.max(2,duration/180),deadline=SystemClock.elapsedRealtime()+180000;
+            MediaMetadataRetriever r=new MediaMetadataRetriever();ArrayList<Double> motion=new ArrayList<>();int[] prev=null;
+            try{r.setDataSource(file.getAbsolutePath());for(double t=0;t<duration;t+=step){verify(j);if(SystemClock.elapsedRealtime()>deadline)throw new IOException("Поиск моментов: превышено время анализа");int[] px=frame(r,t);motion.add(prev==null||px==null?0.:distance(prev,px));prev=px;phase(j,"Оценка движения · "+Math.min(99,(int)(t*100/duration))+"%",(int)(t*20/duration));}}finally{r.release();}
+            ArrayList<double[]> best=new ArrayList<>();for(int i=0;i<motion.size();i++){double start=Math.min(i*step,Math.max(0,duration-length));double score=0;for(int k=i;k<Math.min(motion.size(),i+Math.max(1,(int)Math.ceil(length/step)));k++)score+=motion.get(k);if(score>0)best.add(new double[]{start,score});}
+            best.sort((x,y)->Double.compare(y[1],x[1]));List<List<LocalRender.Range>> result=new ArrayList<>();List<LocalRender.Range> used=new ArrayList<>();
+            for(double[] x:best){boolean overlap=false;for(LocalRender.Range u:used)if(x[0]<u.end&&x[0]+length>u.start)overlap=true;if(overlap)continue;LocalRender.Range v=new LocalRender.Range(x[0],x[0]+length);used.add(v);result.add(Collections.singletonList(v));if(result.size()>=Math.max(1,Math.min(5,j.cfg.optInt("candidates",3))))break;}return result;
+        }
+        FFmpegSession ff(Job j,String[] args,double duration,int base,int span)throws Exception{return ff(j,args,duration,base,span,0);}
+        FFmpegSession ff(Job j,String[] args,double duration,int base,int span,int seconds)throws Exception{
+            verify(j);long deadline=SystemClock.elapsedRealtime()+seconds*1000L;CountDownLatch latch=new CountDownLatch(1);AtomicReference<FFmpegSession> result=new AtomicReference<>();
             FFmpegSession session=FFmpegKit.executeWithArgumentsAsync(args,done->{result.set(done);latch.countDown();},log->{},stats->{if(duration>0)j.progress=Math.min(99,base+(int)(Math.min(1,stats.getTime()/1000.0/duration)*span));});
             j.session=session.getSessionId();if(j.cancel)FFmpegKit.cancel(j.session);
-            while(!latch.await(250,TimeUnit.MILLISECONDS)){if(j.cancel)FFmpegKit.cancel(j.session);}
+            while(!latch.await(250,TimeUnit.MILLISECONDS)){if(j.cancel)FFmpegKit.cancel(j.session);if(seconds>0&&SystemClock.elapsedRealtime()>deadline){FFmpegKit.cancel(j.session);latch.await(5,TimeUnit.SECONDS);j.session=-1;throw new IOException("Превышено время анализа");}}
             j.session=-1;verify(j);FFmpegSession done=result.get();
             if(done==null||!ReturnCode.isSuccess(done.getReturnCode())){
                 String log=done==null?"":done.getAllLogsAsString();if(log==null)log="";throw new IOException("FFmpeg: "+log.substring(Math.max(0,log.length()-650)));
@@ -461,7 +503,12 @@ final class LocalWorkspace {
             try{
                 phase(j,"Копирование исходника…",0);File file=importFile(j,j.source,dir,"source");Meta m=metadata(file);LocalRender.Style style=style(j);
                 List<List<LocalRender.Range>> clips;
-                if(j.mode==0||j.mode==3){List<int[]> br=references(j,j.cfg.optJSONArray("bumpers"),dir,"bumper"),ar=references(j,j.cfg.optJSONArray("ads"),dir,"ad");List<LocalRender.Range> b=matches(j,file,m.duration,br,"Поиск заставок"),ads=matches(j,file,m.duration,ar,"Поиск рекламы");if(b.isEmpty()&&ads.isEmpty())throw new IOException("Эталоны не найдены. Проверьте эталоны или чувствительность.");clips=LocalRender.auto(m.duration,b,ads,61,j.cfg.optBoolean("outro",true));}
+                String kind=j.mode==0?j.cfg.optString("cutKind","bumper"):"bumper";
+                if(j.mode==0&&!"bumper".equals(kind)){
+                    boolean any="scene".equals(kind)&&j.cfg.optBoolean("sceneAny",true);
+                    double min=any||"excerpt".equals(kind)?1:Double.parseDouble(j.cfg.optString("autoMin","61").replace(',','.')),max=any||"excerpt".equals(kind)?1:Double.parseDouble(j.cfg.optString("autoMax","90").replace(',','.'));
+                    clips=LocalRender.plan(m.duration,kind,min,max,any,"excerpt".equals(kind)?LocalRender.parseTime(j.cfg.optString("autoFrom","00:00")):0,"excerpt".equals(kind)?LocalRender.parseTime(j.cfg.optString("autoTo","01:01")):0,"scene".equals(kind)?scenes(j,file,m.duration):Collections.emptyList());
+                }else if(j.mode==0||j.mode==3){List<int[]> br=references(j,j.cfg.optJSONArray("bumpers"),dir,"bumper"),ar=references(j,j.cfg.optJSONArray("ads"),dir,"ad");List<LocalRender.Range> b=matches(j,file,m.duration,br,"Поиск заставок"),ads=matches(j,file,m.duration,ar,"Поиск рекламы");if(b.isEmpty()&&ads.isEmpty())throw new IOException("Эталоны не найдены. Проверьте эталоны или чувствительность.");clips=LocalRender.auto(m.duration,b,ads,61,j.cfg.optBoolean("outro",true));}
                 else if(j.mode==4)clips=candidates(j,file,m.duration);
                 else if(j.mode==2){
                     clips=new ArrayList<>();JSONArray ranges=j.cfg.optJSONArray("ranges");List<LocalRender.Range> keep=new ArrayList<>();
@@ -469,10 +516,10 @@ final class LocalWorkspace {
                     if(keep.isEmpty())keep.add(new LocalRender.Range(0,m.duration));
                     if(j.cfg.optBoolean("joinRanges",true))clips.add(keep);else for(LocalRender.Range r:keep)clips.add(Collections.singletonList(r));
                 }else{clips=new ArrayList<>();clips.add(Collections.singletonList(new LocalRender.Range(0,m.duration)));}
-                if(clips.isEmpty())throw new IOException("Нет клипов нужной длительности (от 01:01)");
+                if(clips.isEmpty())throw new IOException("Не найдено подходящих клипов. Проверьте настройки и исходник.");
                 if(j.cfg.optBoolean("pauses")&&m.audio){
                     phase(j,"Поиск пауз…",20);FFmpegSession result=ff(j,new String[]{"-hide_banner","-nostdin","-threads","2","-i",file.getAbsolutePath(),"-map","0:a:0","-vn","-af","silencedetect=noise=-35dB:d=0.8","-f","null","-"},0,20,0);List<LocalRender.Range> cuts=LocalRender.silence(result.getAllLogsAsString(),m.duration);
-                    List<List<LocalRender.Range>> kept=new ArrayList<>();for(List<LocalRender.Range> old:clips){List<LocalRender.Range> next=new ArrayList<>();for(LocalRender.Range r:old)next.addAll(LocalRender.subtract(r,cuts));double min=(j.mode==0||j.mode==3||j.mode==4)?61:.5;if(LocalRender.length(next)>=min)kept.add(next);else if(LocalRender.length(old)>=min)kept.add(old);}
+                    List<List<LocalRender.Range>> kept=new ArrayList<>();for(List<LocalRender.Range> old:clips){List<LocalRender.Range> next=new ArrayList<>();for(LocalRender.Range r:old)next.addAll(LocalRender.subtract(r,cuts));double min=(j.mode==3||(j.mode==0&&"bumper".equals(kind)))?61:.5;if(LocalRender.length(next)>=min)kept.add(next);else if(LocalRender.length(old)>=min)kept.add(old);}
                     clips=kept;
                 }
                 if(clips.isEmpty())throw new IOException("После фильтрации не осталось видео");List<LocalRender.Overlay> overlays=overlays(j,dir);

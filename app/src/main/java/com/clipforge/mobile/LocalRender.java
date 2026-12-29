@@ -82,6 +82,38 @@ final class LocalRender {
         }
         return out;
     }
+    static List<List<Range>> plan(double d,String kind,double min,double max,boolean any,double from,double to,List<Double> scenes){
+        if(!Double.isFinite(d)||d<=0)throw new IllegalArgumentException("Видео не распознано");
+        List<List<Range>> out=new ArrayList<>();
+        if(kind.equals("excerpt")){
+            if(!Double.isFinite(from)||!Double.isFinite(to)||from<0||to<=from||to>d+.001)throw new IllegalArgumentException("Начало и конец должны быть в пределах видео");
+            out.add(Collections.singletonList(new Range(from,Math.min(d,to))));return out;
+        }
+        TreeSet<Double> bounds=new TreeSet<>();bounds.add(0.);bounds.add(d);
+        for(double x:scenes)if(Double.isFinite(x)&&x>0.001&&x<d-.001)bounds.add(x);
+        if(kind.equals("scene")&&any){
+            if(bounds.size()>501)throw new IllegalArgumentException("Больше 500 клипов. Уменьшите чувствительность.");
+            double start=0;for(double end:bounds){if(end>start){out.add(Collections.singletonList(new Range(start,end)));start=end;}}return out;
+        }
+        if(!Double.isFinite(min)||!Double.isFinite(max)||min<=0||max<min)throw new IllegalArgumentException("Проверьте диапазон длительности");
+        double low=Math.ceil(d/max-1e-6),high=Math.floor(d/min+1e-6);
+        if(low>500)throw new IllegalArgumentException("Больше 500 клипов. Увеличьте длительность.");
+        if(low>high){
+            if(Math.abs(min-max)>1e-6)throw new IllegalArgumentException("Невозможно разделить видео в этом диапазоне");
+            for(double a=0;a<d-1e-6;){double b=Math.min(d,a+max);out.add(Collections.singletonList(new Range(a,b)));a=b;}return out;
+        }
+        int n=(int)Math.max(1,low);
+        if(kind.equals("scene"))n=(int)Math.min(Math.min(500,high),Math.max(low,bounds.size()-1));
+        double a=0;
+        for(int left=n;left>0;left--){
+            double b=d;
+            if(left>1){double lo=Math.max(a+min,d-(left-1)*max),hi=Math.min(a+max,d-(left-1)*min),ideal=a+(d-a)/left;b=ideal;
+                if(kind.equals("scene")){double best=Double.POSITIVE_INFINITY;for(double t:bounds)if(t>=lo-1e-6&&t<=hi+1e-6&&Math.abs(t-ideal)<best){best=Math.abs(t-ideal);b=t;}}
+                b=clamp(b,lo,hi);
+            }
+            out.add(Collections.singletonList(new Range(a,b)));a=b;
+        }return out;
+    }
     static List<Range> silence(String logs,double duration){
         List<Range> cuts=new ArrayList<>();Matcher m=Pattern.compile("silence_(start|end):\\s*(-?[0-9]+(?:\\.[0-9]+)?)").matcher(logs);
         Double open=null;
