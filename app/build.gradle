@@ -2,7 +2,7 @@ plugins { id 'com.android.application' version '8.7.3'; id 'com.android.library'
 android { namespace 'com.clipforge.mobile'; compileSdk 35
  signingConfigs { release { if (System.getenv("CF_KEYSTORE")) { storeFile file(System.getenv("CF_KEYSTORE")); storePassword System.getenv("CF_STORE_PASSWORD"); keyAlias System.getenv("CF_KEY_ALIAS"); keyPassword System.getenv("CF_KEY_PASSWORD") } } }
  buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false; debuggable false } }
- defaultConfig { applicationId 'com.clipforge.mobile.client'; minSdk 26; targetSdk 34; versionCode 70; versionName '7.1.7' }
+ defaultConfig { applicationId 'com.clipforge.mobile.client'; minSdk 26; targetSdk 34; versionCode 71; versionName '7.1.8' }
 }
 
 dependencies { implementation project(':app:librecuts'); implementation 'org.bouncycastle:bcprov-jdk18on:1.80'; implementation 'com.antonkarpenko:ffmpeg-kit-full-gpl:2.1.0'; implementation 'com.alphacephei:vosk-android:0.3.75@aar'; implementation 'net.java.dev.jna:jna:5.18.1@aar' }
