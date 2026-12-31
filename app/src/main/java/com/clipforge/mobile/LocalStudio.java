@@ -96,6 +96,7 @@ final class LocalStudio {
         LocalUi.button(a,work,"Локальный режим · телефон ▾",LocalUi.FIELD,this::choose);
         LocalUi.button(a,work,"Лицензия CLIENT",LocalUi.SECONDARY,()->LicenseScreen.show(a));
         LinearLayout style=LocalUi.card(a,l,"Оформление");
+        LocalUi.button(a,style,a.seasonal.motionLabel(),LocalUi.FIELD,()->{a.seasonal.toggleMotion();settings();});
         LocalUi.button(a,style,"Тема: "+a.themeNames[a.themeIndex()]+" ▾",LocalUi.FIELD,()->LocalUi.choose(a,"Оформление",a.themeNames,a.themeIndex(),i->{a.prefs.edit().putInt("theme",i).apply();settings();}));
         LocalUi.button(a,style,"Язык: "+CfLanguage.display()+" ▾",LocalUi.FIELD,()->LocalUi.choose(a,"Язык интерфейса",new String[]{"UA — Українська","RU — Русский","ENG — English"},CfLanguage.index(),i->{CfLanguage.set(a,i);settings();}));
         LinearLayout processing=LocalUi.card(a,l,"Обработка");

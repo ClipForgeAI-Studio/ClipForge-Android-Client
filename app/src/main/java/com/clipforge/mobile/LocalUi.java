@@ -75,7 +75,7 @@ final class LocalUi {
             scroll=new ScrollView(a);scroll.setFillViewport(true);scroll.setClipToPadding(false);content=a.column();a.pad(content,12);scroll.addView(content,new ScrollView.LayoutParams(-1,-2));root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
             footer=a.column();root.addView(footer,new LinearLayout.LayoutParams(-1,-2));
             if(nav>=0){root.addView(rule(a));root.addView(a.navigation(nav),new LinearLayout.LayoutParams(-1,-2));}
-            a.getWindow().setStatusBarColor(a.color(a.tone(0)));a.getWindow().setNavigationBarColor(a.color(a.tone(0)));a.setContentView(root);
+            a.getWindow().setStatusBarColor(a.color(a.tone(0)));a.getWindow().setNavigationBarColor(a.color(a.tone(0)));a.setContentView(root);a.seasonal.mount(top,0);
         }
     }
 
