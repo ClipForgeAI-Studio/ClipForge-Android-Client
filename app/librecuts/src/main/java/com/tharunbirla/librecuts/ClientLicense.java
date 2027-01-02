@@ -126,6 +126,22 @@ public final class ClientLicense {
         String lease=fetchLease(c,code),encrypted=seal(code);
         if(!prefs(c).edit().putString("cloud_code",encrypted).putString("cloud_lease",lease).remove("cloud_last_lease").remove("license").commit())throw new IOException("Не удалось сохранить ключ");
     }
+    public static synchronized void startTrial(Context c)throws Exception{
+        if(!isClient(c)||active(c))throw new IOException("Уже есть действующая лицензия");
+        String url=config(c).getString("base_url").replaceFirst("/+$","")+"/api/trial/start";
+        byte[] body=new JSONObject().put("product","clipforge").put("platform","android").put("machine",device(c)).toString().getBytes(StandardCharsets.UTF_8);
+        HttpURLConnection conn=(HttpURLConnection)new URL(url).openConnection();
+        try{
+            conn.setInstanceFollowRedirects(false);conn.setConnectTimeout(8000);conn.setReadTimeout(10000);conn.setRequestMethod("POST");conn.setDoOutput(true);conn.setRequestProperty("Content-Type","application/json");conn.setFixedLengthStreamingMode(body.length);
+            try(OutputStream out=conn.getOutputStream()){out.write(body);}
+            int status=conn.getResponseCode();
+            if(status==409)throw new IOException("Пробный период уже использован");
+            if(status!=200)throw new IOException("Пробный период недоступен");
+            JSONObject data;try(InputStream in=conn.getInputStream()){data=new JSONObject(text(in,4096));}
+            if(!"clipforge".equals(data.optString("product")))throw new IOException("Неверный ответ сервера");
+            activateCloud(c,data.getString("code"));
+        }finally{conn.disconnect();}
+    }
     public static synchronized void refreshCloud(Context c)throws Exception{
         if(!hasCloudCode(c))throw new IOException("Введите ключ CF-");
         String code=unseal(prefs(c).getString("cloud_code",""));

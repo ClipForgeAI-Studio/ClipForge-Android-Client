@@ -31,6 +31,7 @@ final class LicenseScreen {
             EditText code=LocalUi.field(a,card,"Ключ CLIENT","");
             code.setSingleLine(true);code.setHint("CF-…");code.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
             LocalUi.button(a,card,"Активировать ключ",LocalUi.PRIMARY,()->run(a,status,code.getText().toString(),false));
+            if(!ClientLicense.active(a))LocalUi.button(a,card,"Начать пробный период",LocalUi.PRIMARY,()->new android.app.AlertDialog.Builder(a).setTitle("Пробный период").setMessage("Начать бесплатный период сейчас? Один раз на устройство.").setNegativeButton("Отмена",null).setPositiveButton("Начать",(dialog,which)->run(a,status,"__trial__",false)).show());
             if(ClientLicense.hasCloudCode(a)){
                 LocalUi.button(a,card,"Проверить лицензию",LocalUi.SECONDARY,()->run(a,status,null,false));
                 LocalUi.button(a,card,"Копировать сохранённый ключ",LocalUi.SECONDARY,()->new android.app.AlertDialog.Builder(a).setTitle("Личный ключ CLIENT").setMessage("Копировать ключ в буфер обмена? Не передавайте его другим.").setNegativeButton("Отмена",null).setPositiveButton("Копировать",(dlg,i)->{
@@ -62,7 +63,7 @@ final class LicenseScreen {
         Context context=a.getApplicationContext();
         new Thread(()->{
             String error=null;
-            try{if(code==null)ClientLicense.refreshCloud(context);else ClientLicense.activateCloud(context,code);}
+            try{if("__trial__".equals(code))ClientLicense.startTrial(context);else if(code==null)ClientLicense.refreshCloud(context);else ClientLicense.activateCloud(context,code);}
             catch(Exception e){error=e instanceof java.io.IOException&&e.getMessage()!=null?e.getMessage():"Не удалось проверить ключ";}
             final String issue=error;
             LicenseReminder.reschedule(context);
